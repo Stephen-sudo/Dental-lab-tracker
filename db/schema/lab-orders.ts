@@ -5,6 +5,8 @@ import {
   pgEnum,
   timestamp,
   uuid,
+  unique,
+  foreignKey,
 } from "drizzle-orm/pg-core";
 
 import { laboratories } from "./laboratories";
@@ -15,38 +17,79 @@ import { users } from "./users";
 import { branches } from "./branches";
 
 export const labOrderStatusEnum = pgEnum("lab_order_status", [
-  "pending",
+  "draft",
   "sent",
   "in_progress",
-  "completed",
-  "due",
+  "ready_for_collection",
+  "received",
+  "cancelled",
 ]);
 
-export const labOrders = pgTable("lab_orders", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  companyId: uuid("company_id")
-    .references(() => companies.id)
-    .notNull(),
-  laboratoryId: uuid("laboratory_id")
-    .references(() => laboratories.id)
-    .notNull(),
-  dentistId: uuid("dentist_id")
-    .references(() => dentists.id)
-    .notNull(),
-  patientId: uuid("patient_id")
-    .references(() => patients.id)
-    .notNull(),
-  branchId: uuid("branch_id")
-    .references(() => branches.id)
-    .notNull(),
-  createdBy: uuid("created_by")
-    .references(() => users.id)
-    .notNull(),
-  sentAt: timestamp("sent_at"),
-  notes: text("notes"),
-  expectedAt: date("expected_at"),
-  receivedAt: timestamp("received_at"),
-  status: labOrderStatusEnum("status").default("pending").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+export const labOrders = pgTable(
+  "lab_orders",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id),
+
+    branchId: uuid("branch_id").notNull(),
+
+    laboratoryId: uuid("laboratory_id").notNull(),
+
+    dentistId: uuid("dentist_id").notNull(),
+
+    patientId: uuid("patient_id").notNull(),
+
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id),
+
+    orderNumber: text("order_number").notNull(),
+
+    sentAt: timestamp("sent_at"),
+
+    notes: text("notes"),
+
+    expectedAt: date("expected_at"),
+
+    receivedAt: timestamp("received_at"),
+
+    status: labOrderStatusEnum("status").default("draft").notNull(),
+
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    unique("lab_orders_company_id_order_number_unique").on(
+      table.companyId,
+      table.orderNumber,
+    ),
+
+    foreignKey({
+      name: "lab_orders_company_branch_fk",
+      columns: [table.companyId, table.branchId],
+      foreignColumns: [branches.companyId, branches.id],
+    }),
+
+    foreignKey({
+      name: "lab_orders_company_patient_fk",
+      columns: [table.companyId, table.patientId],
+      foreignColumns: [patients.companyId, patients.id],
+    }),
+
+    foreignKey({
+      name: "lab_orders_company_dentist_fk",
+      columns: [table.companyId, table.dentistId],
+      foreignColumns: [dentists.companyId, dentists.id],
+    }),
+
+    foreignKey({
+      name: "lab_orders_company_laboratory_fk",
+      columns: [table.companyId, table.laboratoryId],
+      foreignColumns: [laboratories.companyId, laboratories.id],
+    }),
+  ],
+);
