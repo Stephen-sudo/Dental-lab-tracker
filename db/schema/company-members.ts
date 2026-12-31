@@ -18,7 +18,7 @@ export const companyMembers = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
 
-    role: companyRoleEnum("role").notNull().default("administrator"),
+    role: companyRoleEnum("role").notNull(),
 
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
