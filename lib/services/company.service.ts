@@ -9,13 +9,17 @@ import {
   companySchema,
   type CompanyFormValues,
 } from "@/lib/validations/company.schema";
-
+import { getCurrentUserCompanyMemberships } from "./membership.service";
 export async function createCompany(input: CompanyFormValues) {
   const validatedInput = companySchema.parse(input);
   const { userId } = await auth();
 
   if (!userId) {
     throw new Error("You must be signed in to create a company.");
+  }
+  const existingMemberships = await getCurrentUserCompanyMemberships();
+  if (existingMemberships.length > 0) {
+    throw new Error("You are already a member of a company.");
   }
 
   const clerkUser = await currentUser();
@@ -31,7 +35,6 @@ export async function createCompany(input: CompanyFormValues) {
   }
 
   const name = clerkUser.fullName ?? clerkUser.firstName ?? email;
-
   const client = await clerkClient();
 
   let organizationId: string | undefined;
